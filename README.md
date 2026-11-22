@@ -241,7 +241,7 @@ Details, exit codes and the steps without the script: [`references/parallel-refe
 
 ## Using with Google's Android agent tooling
 
-A Genymotion device connected to ADB (SaaS through `gmsaas instances adbconnect`, or Desktop) is a standard ADB device. Google's agent tooling — Android Studio "Bring Your Own Agent" and the Android CLI — talks to devices over ADB, so it works with any connected Genymotion device: install, Logcat, UI inspection, crash and memory investigation. Genymotion Desktop devices also show in Android Studio's device list.
+A Genymotion device connected to ADB (SaaS through `gmsaas instances adbconnect`, or Desktop) is a standard ADB device. Google's agent tooling — Android Studio "Bring Your Own Agent" and the Android CLI — talks to devices over ADB, so it works with any connected Genymotion device: install, Logcat, UI inspection, crash and memory investigation. Both kinds show in Android Studio's device list: Desktop devices as soon as they run, SaaS devices once the skill has run `gmsaas instances adbconnect` on them.
 
 Let the skill create and stop the Genymotion devices, then hand their ADB serial to the Android tools. Stop SaaS devices at the end of the task.
 

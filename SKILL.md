@@ -276,7 +276,7 @@ gmtool admin list --off
 ## After the device is connected: using Android tooling
 
 - A connected Genymotion device (SaaS through `gmsaas instances adbconnect`, or Desktop) is a standard ADB device. Use it with the Android CLI and Android Studio tools as you would Google's emulator: build and install, Logcat, UI inspection, LeakCanary heap dumps, and crash investigation with `android signals`. Target it by its ADB serial (`adb devices`). The Android tooling must use the same `adb` as `gmsaas`, the one of the Android SDK configured in `gmsaas`: another `adb` version restarts the ADB server and drops the connections.
-- Genymotion Desktop devices appear in Android Studio's device list like the Google emulator. Agents connected through Android Studio's Bring Your Own Agent can use them directly.
+- Genymotion devices appear in Android Studio's device list like the Google emulator: Desktop devices as soon as they run, SaaS instances once `gmsaas instances adbconnect` has connected them (`fanout.sh` does it for each instance). Agents connected through Android Studio's Bring Your Own Agent can use them directly.
 - When Genymotion is the configured platform, create and stop devices with this skill, not with the Android CLI's emulator management or the AVD manager. Use `android device remote` only if the user asks for Google's physical lab devices.
 - Always stop Genymotion SaaS instances at the end of the task, including after a handoff to other tools.
 
