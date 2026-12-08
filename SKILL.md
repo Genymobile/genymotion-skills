@@ -6,7 +6,8 @@ description: >-
   Android virtual devices or emulators, install APKs, connect ADB, run several
   Genymotion devices in parallel, simulate battery, GPS location, network, calls,
   SMS, rotation or sensors on a Genymotion device, embed a device in a web page,
-  run CI/CD tests, or mentions Genymotion, gmsaas, gmtool or genyshell. Also use when a task only needs an Android device
+  run CI/CD tests, report Genymotion SaaS usage, or mentions Genymotion, gmsaas, gmtool or
+  genyshell. Also use when a task only needs an Android device
   or emulator to run, test, debug or verify a change AND the project has opted in
   to Genymotion: its CLAUDE.md or AGENTS.md says to use Genymotion for Android
   devices, or a .genymotion.json file exists at the repository root. Do NOT use

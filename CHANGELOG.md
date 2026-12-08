@@ -33,6 +33,7 @@ With Genymotion Desktop 3.11 or earlier, install the skill from the `1.0.0` tag.
   - callers use the `adb` that `start` returns, the one of the Android SDK configured in `gmsaas`.
 - Handoff to Android Studio and Google's Android agent tooling: a connected Genymotion device is a standard ADB device, and shows in Android Studio's device list (Desktop devices once running, SaaS instances once `adbconnect` has run). Devices are still created and stopped by the skill.
 - Codex install notes in the README.
+- gmsaas 1.16: `gmsaas admin usage` for the usage report of the organization, `--cpu-count` and `--ram-size` for `hwprofiles create`, `instances adbdisconnect`, the `form_factors` of OS images, `--version` and `--completion`. The skill always gives the instance UUID to `adbconnect` and `adbdisconnect`, which act on every instance without one. gmsaas 1.16.1 needs Python 3.10 or later, and macOS 12 or later on a Mac.
 - Tests: offline tests of `fanout.sh` against fake `gmsaas` and `adb` (`tests/fanout/`), a GitHub Actions workflow that runs them with ShellCheck, and `docs/INVARIANTS.md`, the facts several files rely on.
 
 ### Added — Genymotion Desktop 3.12
