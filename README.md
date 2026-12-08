@@ -1,5 +1,5 @@
 # genymotion-skills
-A collection of **AI agent skills** that teach AI coding assistants how to manage Genymotion Android virtual devices — both on [Genymotion SaaS](https://cloud.geny.io) (via `gmsaas`) and [Genymotion Desktop](https://www.genymotion.com/product-desktop/) (via `gmtool`).
+A collection of **AI agent skills** that teach AI coding assistants how to manage Genymotion Android virtual devices — both on [Genymotion SaaS](https://cloud.geny.io) (via `gmsaas` and `genyshell`) and [Genymotion Desktop](https://www.genymotion.com/product-desktop/) 3.12 or later (via `gmtool` and `genyshell`).
 
 ---
 
@@ -17,9 +17,11 @@ Each skill contains:
 
 ```
 SKILL.md                                        ← Main skill entry point
+CHANGELOG.md                                    ← Releases and the Genymotion versions they need
 references/
 ├── gmsaas-reference.md                         ← Cloud/SaaS command reference
 ├── gmtool-reference.md                         ← Desktop command reference
+├── genyshell-reference.md                      ← Desktop device simulation (battery, GPS, network…)
 ├── parallel-reference.md                       ← Several devices in parallel
 ├── configuration.md                            ← Settings for unattended use
 ├── device-web-player-reference.md              ← Web player SDK reference
@@ -258,6 +260,8 @@ Let the skill create and stop the Genymotion devices, then hand their ADB serial
 | Flash a device archive | `gmtool` |
 | Create / start / stop local virtual devices | `gmtool` |
 | Install APK, run ADB on local devices | `gmtool` |
+| Simulate battery, GPS, network, calls, SMS, rotation, sensors | `genyshell` |
+| Sign in, check the set-up, free disk space on Desktop | `gmtool auth`, `doctor`, `storage` |
 | Display a cloud instance (browser or gmsaas display) | `gmsaas` |
 | Embed a cloud instance in a web page | `device-web-player` SDK |
 | CI/CD integration (GitHub Actions, Jenkins, Bitrise, CircleCI…) | `gmsaas` only |
@@ -280,9 +284,15 @@ CI/CD is supported with **Genymotion SaaS** (`gmsaas`) only — not Genymotion D
 
 | Tool | Install |
 |---|---|
-| `gmsaas` | `pip install gmsaas` — [Genymotion SaaS account](https://cloud.geny.io) required — see `references/setup-gmsaas.md` |
-| `gmtool` | Bundled with [Genymotion Desktop](https://www.genymotion.com/product-desktop/) — see `references/setup-gmtool.md` |
+| `gmsaas` | 1.16.1 or later: `pip install gmsaas` — [Genymotion SaaS account](https://cloud.geny.io) required — see `references/setup-gmsaas.md` |
+| `gmtool`, `genyshell` | Bundled with [Genymotion Desktop](https://www.genymotion.com/product-desktop/), 3.12 or later — see `references/setup-gmtool.md` |
 | `jq`, Bash 4.4+ | Required by `scripts/fanout.sh` only |
+
+---
+
+## Versions
+
+Each release is a git tag, also given as `metadata.version` in `SKILL.md`. `CHANGELOG.md` lists the changes and the Genymotion Desktop version each release needs: 2.0.0 needs Genymotion Desktop 3.12 or later; use 1.0.0 with an earlier Desktop.
 
 ---
 

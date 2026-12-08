@@ -48,24 +48,38 @@ $env:PATH += ";C:\Program Files\Genymobile\Genymotion"
 ## Verify installation
 
 ```bash
-gmtool version
+gmtool version        # Version  : 3.12.0 or later: the skill does not support older versions
 ```
+
+`genyshell`, the Genymotion Shell, is installed in the same directory (macOS: `/Applications/Genymotion Shell.app/Contents/MacOS/genyshell`).
 
 ---
 
 ## Post-install configuration
 
+Sign in to the Genymotion account. **The user runs this in their own terminal**: `gmtool` prompts for the password without echo. Never put the password on the command line, and never ask for it in the chat.
+
 ```bash
-# Set your Genymotion account credentials:
-gmtool config --email <your_email>
-gmtool config --password <your_password>
-
-# Register your licence key:
-gmtool license register <your_licence_key>
-
-# Verify licence status:
-gmtool license info
+gmtool auth login <your_email>
 ```
 
-> **Note**: A valid licence (Indie or Business) is required for most gmtool commands.
-> Exit code 9 means the licence is not activated — run `gmtool license info` to diagnose.
+In a script or CI job where a human has set the variables, pipe the password instead:
+
+```bash
+printf '%s\n' "$GENYMOTION_PASSWORD" | gmtool auth login "$GENYMOTION_EMAIL"
+```
+
+Then register the licence key if the account has none, and check everything:
+
+```bash
+gmtool license register <your_licence_key>
+gmtool doctor         # account, licence, hypervisor, ADB, network; exit code 20 when a check fails
+```
+
+Optional, for scripts and agents: make JSON the default output of `gmtool` and `genyshell`.
+
+```bash
+gmtool config set output-format json
+```
+
+> **Note**: `admin list`, `admin start`, `admin stop` and `admin wait` need no licence; creating devices and the `device` commands do. Exit code 14 (`LICENSE_REQUIRED`) or 9 (`NO_ACTIVATED_LICENSE`): run `gmtool doctor --auth --license` to see what is missing.

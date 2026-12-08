@@ -273,22 +273,28 @@ gmsaas --format compactjson instances list
 
 Desktop devices run on the local machine, so parallelism is limited by the host's RAM and CPU. Two or three devices is a reasonable ceiling on a developer laptop. For more, use Genymotion SaaS.
 
-<!-- TODO: verify — simultaneous Desktop devices and any licence limit were not checked on a live Genymotion Desktop -->
+Genymotion Desktop sets no limit of its own on the number of running devices: the licence has no such limit, and the `gmtool` tests of Genymotion Desktop run several devices at once. Each device must have its own name, and every `device` command must name its device (see below).
 
 ```bash
-# 1. Start each device (one device cannot run twice: clone it if you need a copy)
-gmtool admin clone "Pixel 7 API 33" "Pixel 7 API 33 - 2"
-gmtool admin start "Pixel 7 API 33"
-gmtool admin start "Pixel 7 API 33 - 2"
+# 1. Start each device without waiting for its boot (one device cannot run twice: clone it if you need a copy)
+gmtool --format json admin clone "Pixel 7 API 33" "Pixel 7 API 33 - 2"
+gmtool --format json admin start --no-wait "Pixel 7 API 33"
+gmtool --format json admin start --no-wait "Pixel 7 API 33 - 2"
 
-# 2. Verify
-gmtool admin list --running     # both devices listed
-adb devices                     # one serial per device
+# 2. Wait for each boot, then verify
+gmtool --format json --timeout 300 admin wait "Pixel 7 API 33"
+gmtool --format json --timeout 300 admin wait "Pixel 7 API 33 - 2"
+gmtool --format json admin list --running     # both devices "on", each with its "adb_serial"
 
-# 3. Stop when done, then verify
-gmtool admin stop "Pixel 7 API 33"
-gmtool admin stop "Pixel 7 API 33 - 2"
-gmtool admin list --running     # neither device listed
+# 3. Name the device in every command: with several running, a device command without one fails with AMBIGUOUS (18)
+gmtool --format json device install "Pixel 7 API 33 - 2" app.apk
+
+# 4. Stop when done, then verify
+gmtool --format json admin stop --no-wait "Pixel 7 API 33"
+gmtool --format json admin stop --no-wait "Pixel 7 API 33 - 2"
+gmtool --format json admin wait "Pixel 7 API 33" --for stopped
+gmtool --format json admin wait "Pixel 7 API 33 - 2" --for stopped
+gmtool --format json admin list --running     # neither device listed
 ```
 
 `gmtool admin stopall` stops every running Desktop device, including devices that are not part of the task. Prefer stopping by name.
