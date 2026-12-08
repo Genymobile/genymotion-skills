@@ -18,6 +18,13 @@
 - "Connect ADB to my local Genymotion device"
 - "Install an APK on my local Genymotion emulator"
 
+### Desktop simulation (genyshell)
+- "Set the battery of my Genymotion device to 5%"
+- "Put my Genymotion emulator in Paris with GPS"
+- "Send an SMS to my Genymotion device"
+- "Simulate a poor mobile network on my local Genymotion device"
+- "Use genyshell to rotate the device to landscape"
+
 ### Web Player
 - "Embed my Genymotion instance in a web page"
 - "Generate an HTML page to display my Genymotion device"
@@ -93,11 +100,30 @@ Expected behavior:
 Expected behavior:
 1. Platform detected: Local
 2. `gmtool` availability checked
-3. `gmtool admin list` executed — user asked to pick a device
-4. `gmtool admin start <device>` executed
-5. `gmtool admin list --running` verified — device appears
-6. ADB auto-connected (no manual adbconnect needed)
-7. Verified state reported to user
+3. `gmtool version` read (3.12 or later), `gmtool --format json doctor` exits 0
+4. `gmtool --format json admin list` executed — user asked to pick a device
+5. `gmtool --format json admin start <device>` executed — exit 0 once booted
+6. `gmtool --format json admin list --running` verified — device listed as `on`
+7. ADB auto-connected (no manual adbconnect needed)
+8. Verified state reported to user
+
+### Test 2a — Desktop: version older than 3.12
+**Context**: `gmtool version` prints `Version  : 3.11.0`
+**User says**: "Start my local Genymotion device"
+
+Expected behavior:
+1. `gmtool version` read, no other `gmtool` or `genyshell` command run
+2. The agent stops and asks the user to update Genymotion Desktop to 3.12 or later, or to install version 1.0.0 of the skill
+
+### Test 2b — Desktop: simulate a GPS location
+**User says**: "Put my local Genymotion device in Paris"
+
+Expected behavior:
+1. Platform detected: Local; `references/genyshell-reference.md` read
+2. Running device found with `gmtool --format json admin list --running`
+3. `genyshell -n "<device>" --format json -c "gps setstatus enabled" -c "gps setlocation 48.8566 2.3522"` executed — never the interactive shell
+4. Exit code 0 and `"result": "SUCCESS"` for each command; `gps get` reads the location back
+5. Verified location reported to user
 
 ### Test 3 — Web Player: generate HTML page
 **User says**: "Embed my Genymotion Cloud instance in a web page"

@@ -1,6 +1,6 @@
 # Genymotion Cloud — gmsaas Reference
 
-Complete reference for `gmsaas` commands to manage Genymotion Cloud instances.
+Complete reference for `gmsaas` commands to manage Genymotion Cloud instances, as of **gmsaas 1.16.1**. Check the version with `gmsaas --version`.
 
 ---
 
@@ -55,6 +55,8 @@ gmsaas --format json <command>             # For a single command
 |--------|-------------|
 | `--format json` | JSON output for a command (`text`, `json` or `compactjson`) |
 | `--help` / `-h` | Help for any command |
+| `--version` | Version of gmsaas |
+| `--completion` | Instructions to set up Tab completion in the user's shell |
 
 ---
 
@@ -93,8 +95,11 @@ gmsaas instances start <recipe_uuid> <name> [--no-wait] [--max-run-duration <min
 # Stop an instance
 gmsaas instances stop <instance_uuid> [--no-wait]
 
-# Connect to ADB
+# Connect to ADB, or disconnect
 gmsaas instances adbconnect <instance_uuid> [--adb-serial-port <port>]
+gmsaas instances adbdisconnect <instance_uuid>
+# Both accept no UUID: adbconnect then connects the only running instance, adbdisconnect
+# disconnects EVERY connected instance. Always give the UUID: other agents may use the others.
 
 # Open the instance display
 gmsaas instances display [<instance_uuid> ...] [--yes]
@@ -135,6 +140,8 @@ gmsaas osimages clone <base_osimage_uuid> <name>
 gmsaas osimages delete <osimage_uuid>
 ```
 
+`list`, `get` and `clone` give the `form_factors` of each OS image (e.g. `PHONE`, `TABLET`).
+
 ---
 
 ## Commands — Hardware Profiles
@@ -144,9 +151,12 @@ gmsaas hwprofiles list
 gmsaas hwprofiles get <hwprofile_uuid>
 gmsaas hwprofiles create <name> \
   [--width <px>] [--height <px>] [--density <dpi>] \
-  [--form-factor <type>] [--navigation-bar]
+  [--form-factor PHONE|TABLET|AUTOMOTIVE] [--navigation-bar] \
+  [--cpu-count 1|2|4|8] [--ram-size 1024|2048|3072|4096|6144|8192]
 gmsaas hwprofiles delete <hwprofile_uuid>
 ```
+
+Defaults of `create`: 570 × 1230 px, 220 dpi, `PHONE`, 8 CPU cores, 8192 MB of RAM.
 
 ---
 
@@ -165,6 +175,17 @@ https://cloud.geny.io/instance/<instance_uuid>
 ```
 
 > The user must be logged in to https://cloud.geny.io beforehand.
+
+---
+
+## Commands — Admin
+
+```bash
+# Usage report per user of the current organization, between two dates
+gmsaas --format json admin usage --start 2026-11-01 --end 2026-12-01
+```
+
+`--start` and `--end` are required, as `YYYY-MM-DD`, `YYYY-MM-DDTHH:MM:SS` or `YYYY-MM-DD HH:MM:SS`. Use it when the user asks how much their organization used Genymotion SaaS.
 
 ---
 

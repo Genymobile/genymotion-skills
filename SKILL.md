@@ -4,20 +4,23 @@ description: >-
   Manages Android virtual devices on Genymotion SaaS/Cloud (gmsaas) or Genymotion
   Desktop (gmtool). Use when the user asks to launch, start, stop, list or create
   Android virtual devices or emulators, install APKs, connect ADB, run several
-  Genymotion devices in parallel, embed a device in a web page, run CI/CD tests, or mentions
-  Genymotion, gmsaas or gmtool. Also use when a task only needs an Android device
+  Genymotion devices in parallel, simulate battery, GPS location, network, calls,
+  SMS, rotation or sensors on a Genymotion device, embed a device in a web page,
+  run CI/CD tests, report Genymotion SaaS usage, or mentions Genymotion, gmsaas, gmtool or
+  genyshell. Also use when a task only needs an Android device
   or emulator to run, test, debug or verify a change AND the project has opted in
   to Genymotion: its CLAUDE.md or AGENTS.md says to use Genymotion for Android
   devices, or a .genymotion.json file exists at the repository root. Do NOT use
   for generic Android development questions (how to use ADB, test frameworks,
   which emulator is best), or for tasks that only need a device in projects that
   have not opted in.
-compatibility: Requires gmsaas (pip install gmsaas) for Cloud workflows, or Genymotion
-  Desktop with gmtool for local workflows. ADB required for device operations.
+compatibility: Requires gmsaas 1.16.1 or later (pip install gmsaas) and an Android SDK
+  for Cloud workflows, or Genymotion Desktop 3.12 or later with gmtool for local workflows.
+  genyshell, bundled with Genymotion Desktop, simulates device conditions on both.
 allowed-tools: "Bash AskUserQuestion Read Glob"
 metadata:
   author: Genymotion
-  version: 1.1.0
+  version: 2.0.0
   category: developer-tools
   tags: [android, genymotion, emulator, mobile-testing, adb, cloud, saas]
   documentation: https://docs.genymotion.com
@@ -28,7 +31,7 @@ license: MIT
 # Genymotion Unified Skill
 
 This skill is the main entry point for all Genymotion virtual device management tasks.
-It handles both **Genymotion SaaS** (via `gmsaas`) and **Genymotion Desktop** (via `gmtool`).
+It handles both **Genymotion SaaS** (via `gmsaas`) and **Genymotion Desktop** (via `gmtool`). On both, `genyshell` simulates battery, GPS, network, phone and sensors on a running device.
 
 **Opt-in.** Explicit requests to manage a virtual device, and any mention of Genymotion, always use this skill. A task that only needs a device as a means (run the tests, verify a fix…) uses it when the project has opted in:
 
@@ -127,17 +130,28 @@ If `gmsaas doctor` fails, identify the issue from its output.
 
 ### For Genymotion Desktop (gmtool)
 
+**Step 2a — Locate gmtool and check its version**
+
 Run: `gmtool version`
 
 **If gmtool is NOT found**, follow `references/setup-gmtool.md`. In non-interactive mode, stop with *"gmtool was not found in PATH. Install Genymotion Desktop and add its directory to PATH (see `references/setup-gmtool.md`)."*
 
-**If gmtool IS found but licence inactive** (exit code 9):
-```
-gmtool license info                  # Check licence status
-gmtool license register <key>        # Register a licence key
-```
+**The skill needs Genymotion Desktop 3.12 or later.** Read the version from the `Version  : X.Y.Z` line. If it is older than 3.12, do not run any other `gmtool` or `genyshell` command: their syntax differs. Stop in both modes with *"Genymotion Desktop X.Y.Z is installed; this version of the Genymotion skill needs 3.12 or later. Update Genymotion Desktop from https://www.genymotion.com/product-desktop/, or install version 1.0.0 of the skill (see CHANGELOG.md)."*
 
-In non-interactive mode, stop and report that the licence must be registered; never ask for a key.
+**Step 2b — Check the account, the licence and the hypervisor**
+
+Run `gmtool --format json doctor`. Exit 0: go on. Exit 20 (`DOCTOR_FAILED`): read the `checks` whose `ok` is `false`.
+
+- **Not signed in**: the user signs in from their own terminal, where `gmtool` prompts for the password without echo:
+  ```bash
+  gmtool auth login <email>
+  ```
+  > **SECURITY — never pass the account password as an argument of `gmtool auth login` via the Bash tool, and never ask for it in the chat.** It would show in the process list and the shell history.
+
+  In non-interactive mode, stop with *"No Genymotion account is signed in on this machine: run `gmtool auth login <email>` once in a terminal (see `references/setup-gmtool.md`)."*
+- **No licence**: `gmtool license info`, then `gmtool license register <key>`, run by the user. In non-interactive mode, stop and report that the licence must be registered; never ask for a key. `admin list`, `admin start`, `admin stop` and `admin wait` work without a licence; creating devices, `device` commands and most `genyshell` commands need one.
+- **Hypervisor or ADB check failed**: report the `message` of the check and point to `references/gmtool-reference.md` (exit codes).
+- **Hypervisor is `virtualbox`** (the `message` of the `hypervisor` check): VirtualBox is going away. Recommend `gmtool config set hypervisor qemu`, which the user must accept, since VirtualBox devices are not listed under QEMU (see "Hypervisor" in `references/gmtool-reference.md`). Never switch to VirtualBox, nor use options that only apply to it.
 
 ---
 
@@ -147,14 +161,23 @@ Once the platform is confirmed and prerequisites are met, read the appropriate r
 
 - **For Genymotion SaaS (gmsaas)** → Read `references/gmsaas-reference.md`
 - **For Genymotion Desktop (gmtool)** → Read `references/gmtool-reference.md`
+- **To simulate battery, GPS, network, calls, SMS, rotation or sensors on a Desktop device (genyshell)** → Read `references/genyshell-reference.md`
 - **For several devices at once** → Read `references/parallel-reference.md`
 - **For settings and unattended use** → Read `references/configuration.md`
 
 The reference files are located in the `references/` directory:
 - `references/gmsaas-reference.md`
 - `references/gmtool-reference.md`
+- `references/genyshell-reference.md`
 - `references/parallel-reference.md`
 - `references/configuration.md`
+
+### Using gmtool
+
+- Pass `--format json` to every `gmtool` command and read the exit code; the JSON document is on stdout, errors included.
+- Give the device by name, UUID or ADB serial, as a positional argument **before** the other arguments: `gmtool device install "<device>" app.apk`. The `-n` option no longer exists.
+- `gmtool admin start` returns once Android has booted, `gmtool admin stop` once the device is off; both exit 0 when there was nothing to do. To start several devices, use `--no-wait`, then `gmtool admin wait <device>`.
+- Retry only on exit codes 15 (`NETWORK_ERROR`), 16 (`TIMEOUT`) and 19 (`DOWNLOAD_ERROR`).
 
 ### Choosing the device
 
@@ -253,23 +276,25 @@ gmsaas instances list
 
 ### Genymotion Desktop (gmtool)
 
-After `gmtool admin start <device>`:
+After `gmtool --format json admin start <device>`:
 
 ```bash
-gmtool admin list --running
-# Expected: device appears in the list with State = On
-# If not listed: check exit code, try gmtool admin details <device> for more info
+# exit 0 and "state": "on" in the start result: Android has booted ("changed": false if it was already on)
+gmtool --format json admin list --running
+# Expected: the device is in "instances" with "state": "on" and an "adb_serial"
+# Exit 16 (TIMEOUT): the device may still be booting → gmtool --timeout 300 admin wait <device>
+# Other non-zero exit: report the error message and exit_code_desc
 ```
 
-After `gmtool admin stop <device>`:
+After `gmtool --format json admin stop <device>`:
 
 ```bash
-gmtool admin list --off
-# Expected: device appears with State = Off
-# If still listed as running: retry stop or ask the user to close Genymotion Desktop
+gmtool --format json admin list --off
+# Expected: the device is listed with "state": "off"
+# Still on: run gmtool admin stop <device> again, or gmtool admin wait <device> --for stopped
 ```
 
-> **Report the verified state to the user.** Don't say "the device is started" — say "I confirmed the device is running: `gmtool admin list --running` shows it with State = On."
+> **Report the verified state to the user.** Don't say "the device is started" — say "I confirmed the device is running: `gmtool admin list --running` lists it as `on` with ADB serial 127.0.0.1:6555."
 
 ---
 
@@ -279,6 +304,24 @@ gmtool admin list --off
 - Genymotion devices appear in Android Studio's device list like the Google emulator: Desktop devices as soon as they run, SaaS instances once `gmsaas instances adbconnect` has connected them (`fanout.sh` does it for each instance). Agents connected through Android Studio's Bring Your Own Agent can use them directly.
 - When Genymotion is the configured platform, create and stop devices with this skill, not with the Android CLI's emulator management or the AVD manager. Use `android device remote` only if the user asks for Google's physical lab devices.
 - Always stop Genymotion SaaS instances at the end of the task, including after a handoff to other tools.
+
+---
+
+## Simulate Device Conditions (genyshell)
+
+**Keywords that trigger this flow**: "battery", "GPS", "location", "network", "offline", "signal", "call", "SMS", "rotation", "landscape", "sensor", "IMEI", "Android ID", "genyshell", combined with a Genymotion device
+
+Read `references/genyshell-reference.md`. `genyshell` acts on a **running** device: a Genymotion Desktop device by its name (`-n`), or a SaaS instance through an ADB port forward (`-r`). It is installed with Genymotion Desktop. Key behaviours:
+
+- Never open the interactive shell: always `-c "<command>"` (repeatable) or `-f <file>`.
+- Always `--format json`, and `-n "<device>"` (Desktop) or `-r 127.0.0.1:<port>` (SaaS) to name the device.
+- Read the exit code (0 all succeeded, 1 a command failed, 2 syntax, 3 licence, 4 no device, 5 unreachable, 6 ambiguous) and the `result` of each command.
+- Most commands need a paid licence feature; `rotation` and `sensors` need none.
+
+```bash
+genyshell -n "Pixel 7" --format json --stop-on-error \
+  -c "gps setstatus enabled" -c "gps setlocation 48.8566 2.3522" -c "gps get"
+```
 
 ---
 
@@ -433,11 +476,11 @@ Result: APK installed and running on a live cloud instance. Instance state was v
 User says: *"Lance un device Android 13 en local et montre-moi les logs"*
 
 Actions:
-1. Detect platform = Local → check gmtool
-2. `gmtool admin list` → identify an Android 13 device
-3. `gmtool admin start "Pixel 7 API 33"`
-4. `gmtool admin list --running` → verify device appears with State = On
-5. `gmtool device logcatdump -n "Pixel 7 API 33" ~/debug.log`
+1. Detect platform = Local → `gmtool version` (3.12) → `gmtool --format json doctor` exits 0
+2. `gmtool --format json admin list` → identify an Android 13 device
+3. `gmtool --format json admin start "Pixel 7 API 33"` → returns once booted
+4. `gmtool --format json admin list --running` → verify the device is `on`
+5. `gmtool --format json device logcatdump "Pixel 7 API 33" ~/debug.log`
 
 Result: Device started and verified running before capturing logs.
 
@@ -491,6 +534,37 @@ Result: Tests ran on a verified device, and the instance was stopped and verifie
 
 ---
 
+### Example 6 — Simulate a low battery on a local device
+
+User says: *"Test how my app behaves at 5% battery on my Genymotion device"*
+
+Actions:
+1. Detect platform = Local → check `gmtool` and the device is on (`gmtool --format json admin list --running`), start it if not
+2. Read `references/genyshell-reference.md`
+3. `genyshell -n "Pixel 7 API 33" --format json --stop-on-error -c "battery setmode manual" -c "battery setstatus discharging 5"`
+4. Check exit code 0 and `"result": "SUCCESS"` for both commands; `-c "battery getlevel"` reads it back
+5. Run the app or the tests
+
+Result: The device reports 5% and discharging; the verified value is reported to the user.
+
+---
+
+### Example 7 — Simulate a GPS location on a SaaS instance
+
+User says: *"Start a Pixel 8 on Genymotion Cloud and put it in Tokyo"*
+
+Actions:
+1. Detect platform = Cloud → start the instance, verify ONLINE, `gmsaas instances adbconnect <instance_uuid>` → note the ADB serial
+2. Check that `genyshell` is installed (it comes with Genymotion Desktop); read `references/genyshell-reference.md`
+3. `adb -s <serial> forward tcp:<free_port> tcp:6379`
+4. `genyshell -r 127.0.0.1:<free_port> --format json --stop-on-error -c "gps setstatus enabled" -c "gps setlocation 35.6762 139.6503" -c "gps get"`
+5. Check exit code 0, and that `gps get` returns the location set
+6. Remove the forward (`adb -s <serial> forward --remove tcp:<free_port>`), and stop the instance at the end of the task
+
+Result: The SaaS instance reports the Tokyo location, verified by `gps get`.
+
+---
+
 ## Troubleshooting
 
 ### gmsaas not found in PATH
@@ -511,23 +585,43 @@ Result: Tests ran on a verified device, and the instance was stopped and verifie
 **Cause**: The local ADB daemon is not running.
 **Solution**: Run `gmsaas adb start`, then retry `adb devices`. If still empty, run `gmsaas doctor` to verify the Android SDK path.
 
-### gmtool licence not activated (exit code 9)
-**Cause**: Genymotion Desktop licence not registered.
-**Solution**: `gmtool license info` to check status, then `gmtool license register <key>` to activate.
+### gmtool: no user signed in (exit code 6) or licence missing (exit code 9 or 14)
+**Cause**: No Genymotion account signed in on this machine, or no licence activated; `LICENSE_REQUIRED` (14) is a command that needs a licence.
+**Solution**: `gmtool doctor --auth --license` tells which. The user runs `gmtool auth login <email>` in their own terminal (password prompted without echo), then `gmtool license register <key>` if needed.
 
 ### gmtool device not found (exit code 5)
 **Cause**: Device name is incorrect or the device has not been created yet.
 **Solution**: Run `gmtool admin list` to get the exact device names. If the device does not exist, create it first.
 
-### gmtool virtualisation engine not responding (exit code 4)
-**Cause**: Genymotion Desktop is not running or the hypervisor crashed.
-**Solution**: Open Genymotion Desktop and wait for it to be ready, then retry.
+### gmtool hypervisor cannot be used (exit code 4)
+**Cause**: The hypervisor is missing, not allowed, or crashed.
+**Solution**: `gmtool doctor --hypervisor` gives the reason. QEMU is the recommended hypervisor; see "Hypervisor" in `references/gmtool-reference.md`.
+
+### gmtool ambiguous (exit code 18)
+**Cause**: Several devices run and the command named none, or a name matches several devices or hardware profiles.
+**Solution**: Give the device name, UUID or ADB serial; use the UUID of a hardware profile.
+
+### gmtool unknown option -n, or a boolean `on` rejected (exit code 1 or 2)
+**Cause**: A syntax that gmtool no longer accepts.
+**Solution**: Give the device as the first argument (`gmtool device install "<device>" app.apk`) and booleans as `true` / `false`.
+
+### Genymotion Desktop older than 3.12
+**Cause**: `gmtool version` reports a version below 3.12.
+**Solution**: This version of the skill does not support it: ask the user to update Genymotion Desktop, or to install version 1.0.0 of the skill (see `CHANGELOG.md`).
+
+### gmtool timeout (exit code 16)
+**Cause**: The device did not boot, stop or connect to ADB within the wait time (5 minutes, or `--timeout`).
+**Solution**: `gmtool --timeout 300 admin wait <device>`; the boot goes on after the timeout.
+
+### genyshell: no device (exit code 4) or unreachable (exit code 5)
+**Cause**: The device named by `-n` is unknown or off, several run and none was named, or it did not answer.
+**Solution**: `gmtool admin list --running`, then `genyshell -n "<device>" ...`; start the device first.
 
 ---
 
 ## Tools Used
 
-- `Bash` — to run `gmsaas`, `gmtool` and `scripts/fanout.sh`
+- `Bash` — to run `gmsaas`, `gmtool`, `genyshell` and `scripts/fanout.sh`
 - `AskUserQuestion` — in interactive mode only, to disambiguate the platform and collect missing parameters that the configuration does not give (a plain-text question when the client has no question tool)
-- `Read` — to read the reference files `references/gmsaas-reference.md`, `references/gmtool-reference.md`, `references/parallel-reference.md`, `references/configuration.md`, `references/device-web-player-reference.md`
+- `Read` — to read the reference files `references/gmsaas-reference.md`, `references/gmtool-reference.md`, `references/genyshell-reference.md`, `references/parallel-reference.md`, `references/configuration.md`, `references/device-web-player-reference.md`
 - `Glob` / `Read` — to locate local APK files or archives, and `.genymotion.json` at the repository root
