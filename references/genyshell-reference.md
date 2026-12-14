@@ -8,7 +8,7 @@ Use `gmtool` (Desktop, `references/gmtool-reference.md`) or `gmsaas` (SaaS, `ref
 
 ## Locate genyshell
 
-`genyshell` is installed with Genymotion Desktop, next to `gmtool`; driving a SaaS instance needs it too:
+`genyshell` is installed with Genymotion Desktop, next to `gmtool` on Linux and Windows and in its own application bundle on macOS, which the `PATH` entry of `gmtool` does not cover. Driving a SaaS instance needs it too:
 
 | OS | Path |
 |----|------|
@@ -44,10 +44,10 @@ genyshell -r <host>[:<port>] -c "<command>"   # remote device, port 6379 by defa
 |--------|-------------|
 | `-c <command>` | Run a command, then exit. Repeatable: the commands run in order |
 | `-f <file>` | Run the commands of a file; `-` reads them from stdin. Blank lines and lines starting with `#` are ignored |
-| `-n <name>` | Local device to use, by its name. Fails when the device is unknown or stopped |
+| `-n <name>` | Local device to use, by its name. When the device is unknown or stopped, each device command fails with `NO_DEVICE` |
 | `-r <host>[:<port>]` | Connect to a device at this address (IPv4 or host name). Not with `-n` |
 | `--format <f>` | `text`, `json` or `compactjson` (one line) |
-| `--stop-on-error` | Stop at the first failed command; the next ones are reported as `SKIPPED` in JSON |
+| `--stop-on-error` | Stop at the first failed command; the next ones are reported as `SKIPPED` in JSON, except for commands read from stdin (`-f -`), where the document ends after the failed command |
 | `--timeout <s>` | Maximum time to connect to the device (default 10 s). Once connected, a run is never stopped |
 | `-h`, `--help` / `-v`, `--version` | Help / version, on stdout |
 
@@ -66,7 +66,9 @@ genyshell -r 127.0.0.1:<free_port> --format json -c "battery setlevel 15"
 adb -s <serial> forward --remove tcp:<free_port>      # when done
 ```
 
-Use the `adb` of the Android SDK configured in `gmsaas`. The `devices` commands work only on local devices.
+Use the `adb` of the Android SDK configured in `gmsaas`. With `-r`, `devices select` and `devices refresh` are not available; `devices list`, `devices ping` and `devices status` work.
+
+genyshell checks the Genymotion Desktop licence for a SaaS instance too: a licensed command such as `gps` or `battery` fails with `LICENSE_ERROR` unless a Genymotion account with a paid licence is signed in on this machine. Before the first command, check that `gmtool version` gives 3.12 or later and that `gmtool --format json doctor --auth --license` exits 0.
 
 ---
 
@@ -89,7 +91,7 @@ stdout gets only the result of each command; everything else goes to stderr, as 
 }
 ```
 
-Each command has its own `result`: an exit-code name below, or `SKIPPED` when `--stop-on-error` did not run it. Keys are snake_case. An error before any command runs, e.g. a device that cannot be reached or an unknown option, is at the root: `{"error": {...}, "exit_code": ..., "exit_code_desc": ...}`.
+Each command has its own `result`: an exit-code name below, or `SKIPPED` when `--stop-on-error` did not run it (commands read from stdin are not listed once one has failed). Keys are snake_case. An error before any command runs, e.g. a device that cannot be reached or an unknown option, is at the root: `{"error": {...}, "exit_code": ..., "exit_code_desc": ...}`.
 
 Run `genyshell --format json -c "help"` to get every command, its arguments with their type and range, and its needs (`needs_license`, `feature`, `needs_device`).
 
@@ -107,7 +109,7 @@ Run `genyshell --format json -c "help"` to get every command, its arguments with
 | 5 | `UNREACHABLE` | The device cannot be reached or did not answer |
 | 6 | `AMBIGUOUS` | A name or Id names several devices |
 
-Process exit codes: 0 when every command succeeded, 1 when at least one failed; an error before any command runs exits with its own code (2, 4, 5, 6). In JSON, the `result` of each command gives the code of that command.
+The genyshell process itself only exits with 0, 1, 2 or 5: 0 when every command succeeded, 1 when at least one failed, whatever its own code, 2 for a bad option and 5 when the `-r` device was not reached in time. 3, 4 and 6 are never process exit codes: they only show as the `result` of a command. So read the exit code (0 or 1), then the `result` of each command.
 
 ---
 
@@ -119,9 +121,9 @@ Arguments in `<>` are required, in `[]` optional. Values of enumerations are cas
 
 | Command | Description |
 |---------|-------------|
-| `devices list` | Local devices, with their Id, state and IP (host mode only) |
-| `devices select <name\|id>` | Select a device by its exact name, or its Id in `devices list` |
-| `devices refresh` | Reload the device list |
+| `devices list` | Local devices, with their Id, state and IP; with `-r`, the remote device |
+| `devices select <name\|id>` | Select a device by its exact name, or its Id in `devices list`. Not with `-r` |
+| `devices refresh` | Reload the device list. Not with `-r` |
 | `devices ping` | Check that the selected device answers |
 | `devices status` | Android version, battery, GPS, rotation and network of the selected device, in one call (licensed sections only) |
 
@@ -198,7 +200,7 @@ There is no `genymotion license` nor `genymotion clearcache`: use `gmtool licens
 
 ## Licence
 
-`genyshell` itself needs no licence; each command says what it needs. A licensed command needs a paid licence and, most often, a feature of that licence. Without them it fails with `LICENSE_ERROR` (3). `devices list`, `select`, `refresh`, `ping`, `android version`, `genymotion version` and `capabilities`, `rotation` and `sensors` need none. `devices status` needs a paid licence and leaves out the sections the licence lacks.
+`genyshell` itself needs no licence; each command says what it needs. A licensed command needs a paid licence and, most often, a feature of that licence. Without them it fails with `LICENSE_ERROR` (3). The licence is the one of the Genymotion Desktop account signed in on this machine, also with `-r` on a SaaS instance. `devices list`, `select`, `refresh`, `ping`, `android version`, `genymotion version` and `capabilities`, `rotation` and `sensors` need none. `devices status` needs a paid licence and leaves out the sections the licence lacks.
 
 ---
 
@@ -240,6 +242,8 @@ genyshell -n "Pixel 7" --format json -c "devices status"
 ---
 
 ## Troubleshooting
+
+The names below are the `result` of a command; the process then exits with 1 (see [Exit codes](#exit-codes)).
 
 - **`NO_DEVICE` (4)**: the device named by `-n` is unknown or off, or several devices run and none was named. `gmtool admin list --running`, then `-n "<name>"`.
 - **`UNREACHABLE` (5)**: the device did not answer within `--timeout`, or it stopped. Check it is on; with `-r`, check the address and the port forward.

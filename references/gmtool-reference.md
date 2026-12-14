@@ -20,6 +20,8 @@ gmtool version
 # Revision : ...
 ```
 
+When the user has set the `output-format` key to `json`, the output is `{"version": "3.12.0", "revision": ...}` instead: accept both forms.
+
 This skill needs **Genymotion Desktop 3.12 or later**: 3.12 changed the command line, and older versions do not have the syntax of this file. With an older version, stop as `SKILL.md` Step 2a says.
 
 ### Add gmtool to PATH (if not found)
@@ -39,10 +41,11 @@ $env:PATH += ";C:\Program Files\Genymobile\Genymotion"
 
 ## Rules for agents
 
-- **Ask for JSON.** Pass `--format json` (or `compactjson`, one line), or set it once as the default with `gmtool config set output-format json`. stdout then gets exactly one JSON document, errors included, and stderr stays empty.
+- **Ask for JSON.** Always pass `--format json` (or `compactjson`, one line). stdout then gets exactly one JSON document, errors included, and stderr stays empty. Never set the `output-format` key yourself: it is persistent and user-wide, so it changes the output of every other script on the machine.
+- **Destructive commands only on an explicit request of the user, and never in non-interactive mode**: `admin delete`, `admin factoryreset`, `admin stopall`, `storage clear`, `config reset` and `auth logout`. `gmtool` asks for no confirmation. The one exception is a device you created yourself in the current task, such as a clone for a parallel run: you may delete it at the end of the task.
 - **Read the exit code**, not the text: see [Exit codes](#exit-codes). Retry only on `NETWORK_ERROR` (15), `TIMEOUT` (16) and `DOWNLOAD_ERROR` (19); the other codes come from the arguments, the account or the state of the device, which a retry does not change.
 - **Always name the device.** Without a device, a `device` verb uses the only running device and fails with `AMBIGUOUS` (18) when several run, instead of choosing one.
-- **No special case for "already started" or "already stopped"**: both exit 0, with `"changed": false` in JSON.
+- **No special case for "already started" or "already stopped"**: both exit 0, with `"changed": false` and no `state` in JSON.
 - **After `admin start --no-wait`, use `admin wait`**, never a second `admin start`.
 - **Never put the account password on the command line**: see [Account](#account).
 - **When a command or option is missing from this file**, run `gmtool help --format json`: it describes every command, with its arguments, its options and whether it needs a licence, and lists the exit codes. It is easier to read than the text help.
@@ -76,7 +79,7 @@ Put the global options before the command, e.g. `gmtool --format json --timeout 
 | `admin list` | `instances`: `name`, `uuid`, `state` (`on`, `off`…), `adb_serial`, `adb_serial_port`, `databus_address`, `recipe` |
 | `admin details` | `instances`: `name`, `uuid`, `android_version`, `api_level`, `width`, `height`, `density`, `cpu_count`, `ram`, `navbar`, `virtual_keyboard`, `state`, `adb_serial`, `network`, `quickboot`, `root_access`, `clipboard_sharing`, `system_properties`… |
 | `admin create`, `clone`, `edit` | the device, as in `admin list` |
-| `admin start`, `stop` | `name`, `changed` (`false` when there was nothing to do), `state` (`on`, `off`; `starting`, `stopping` with `--no-wait`) |
+| `admin start`, `stop` | `name`, `changed` (`false` when there was nothing to do), `state` (`on`, `off`; `starting`, `stopping` with `--no-wait`; absent when `changed` is `false`) |
 | `admin wait` | `name`, `for` |
 | `admin stopall` | `stopped`: the names of the devices stopped |
 | `admin delete`, `factoryreset` | `name` |
@@ -97,7 +100,7 @@ Put the global options before the command, e.g. `gmtool --format json --timeout 
 | `license validity` | `validity_days` |
 | `storage info` | `storage`: size in bytes of each item |
 | `storage clear` | `freed`: bytes freed per item cleared |
-| `doctor` | `checks`: `name`, `ok`, `message` |
+| `doctor` | `checks`: `name`, `ok`, `message`, when every check passes. A failed `doctor` gives the error document: the checks are plain text in `error.details` |
 
 The other commands give the envelope alone.
 
@@ -166,7 +169,7 @@ gmtool admin wait <device> --for stopped
 gmtool admin stopall                    # Stops every running device, including ones not started by you
 ```
 
-- `admin start` on a running device, and `admin stop` on a stopped one, exit 0 (`"changed": false`).
+- `admin start` on a running device, and `admin stop` on a stopped one, exit 0 (`"changed": false`, without `state`).
 - `admin wait` fails with `TIMEOUT` (16) when the wait time runs out; `--timeout` sets it (5 minutes otherwise).
 - A `TIMEOUT` from `admin start` with a short `--timeout` does not stop the boot: wait for it with `admin wait`.
 
@@ -196,11 +199,13 @@ gmtool admin create <hwprofile> <osimage> <name> [OPTIONS]
 ### Edit, clone, reset, delete
 
 ```bash
-gmtool admin edit <device> [OPTIONS]      # Same options as create; the device must be off (VM_NOT_STOPPED (12) otherwise)
-gmtool admin clone <device> <new_name>
-gmtool admin factoryreset <device>
-gmtool admin delete <device>
+gmtool admin edit <device> [OPTIONS]      # Same options as create
+gmtool admin clone <device> <new_name>    # ALREADY_EXISTS (17) when <new_name> is taken
+gmtool admin factoryreset <device>        # Erases the data of the device
+gmtool admin delete <device>              # Deletes the device and its data
 ```
+
+The device must be off for all four, the source of a clone included: `VM_NOT_STOPPED` (12) otherwise. `factoryreset` and `delete` ask for no confirmation: see the rule on destructive commands in [Rules for agents](#rules-for-agents).
 
 ### Logs
 
@@ -243,7 +248,7 @@ gmtool config reset                # Every key back to its default; does not sig
 
 | Key | Values | Default |
 |-----|--------|---------|
-| `output-format` | `text`, `json`, `compactjson` | `text`; also the default format of `genyshell` |
+| `output-format` | `text`, `json`, `compactjson` | `text`; also the default format of `genyshell`. User-wide: set by the user only, never by an agent |
 | `hypervisor` | `qemu` | empty: QEMU. See [Hypervisor](#hypervisor) |
 | `virtual-device-path` | existing directory | `deployed` in the Genymotion folder |
 | `use-custom-sdk` | `true`, `false` | `false` |
@@ -314,13 +319,13 @@ gmtool storage clear --all                       # temp + ova + orphan-images
 
 Genymotion Desktop runs devices with **QEMU**, the default on every OS and on every fresh install. VirtualBox is still supported for installations upgraded from older versions, but it is going away: **never select VirtualBox, and never use options that only apply to it**.
 
-`gmtool doctor` names the hypervisor in use in the `message` of its `hypervisor` check. When it is `virtualbox`, recommend switching to QEMU:
+`gmtool doctor` names the hypervisor in use in the `message` of its `hypervisor` check (in its line of `error.details` when `doctor` fails). When it is `virtualbox`, recommend switching to QEMU:
 
 ```bash
 gmtool config set hypervisor qemu
 ```
 
-Do not switch on your own: the devices created with VirtualBox are not listed under QEMU (`gmtool storage info` counts them as `other-hypervisor-devices`), so the user would have to create them again. Ask in interactive mode; in non-interactive mode, report the recommendation and go on with VirtualBox.
+Do not switch on your own: the devices created with VirtualBox are not listed under QEMU (`gmtool storage info` counts them as `other-hypervisor-devices`, `other_hypervisor_devices` in JSON), so the user would have to create them again. Ask in interactive mode; in non-interactive mode, report the recommendation and go on with VirtualBox.
 
 ---
 
@@ -329,9 +334,12 @@ Do not switch on your own: the devices created with VirtualBox are not listed un
 ```bash
 gmtool doctor                       # Every check: auth, license, hypervisor, adb, network
 gmtool doctor --auth --license      # Only these checks
+gmtool doctor --auth --hypervisor --adb   # What an agent runs before the first device command
 ```
 
-Exit code 20 (`DOCTOR_FAILED`) when a check fails; each check has `ok` and `message` in JSON. Run it before the first device command of a task, as `gmsaas doctor` for SaaS.
+- Every check passes: exit 0, and each check has `name`, `ok` and `message` in the `checks` of the JSON document.
+- A check fails: exit code 20 (`DOCTOR_FAILED`), and the JSON document is the error document, without `checks`. The lines of the checks are plain text in `error.details`.
+- Without a licence the `license` check fails, so a plain `gmtool doctor` exits 20 although `admin list`, `admin start`, `admin stop` and `admin wait` work. Before the first device command of a task, run `gmtool doctor --auth --hypervisor --adb`, as `gmsaas doctor` for SaaS; add `--license` only when the task needs a licensed command (see [Licence](#licence)).
 
 ---
 
@@ -428,5 +436,5 @@ gmtool storage clear --temp --orphan-images
 | 17 | `ALREADY_EXISTS` | A device with this name exists | Use it, or pick another name |
 | 18 | `AMBIGUOUS` | Several matching profiles or images, or several running devices | Name the device; use a UUID |
 | 19 | `DOWNLOAD_ERROR` | OS image download failed | Retry |
-| 20 | `DOCTOR_FAILED` | A `gmtool doctor` check failed | Read the failed checks |
+| 20 | `DOCTOR_FAILED` | A `gmtool doctor` check failed | Read the checks in `error.details` |
 

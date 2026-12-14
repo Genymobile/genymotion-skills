@@ -100,7 +100,7 @@ Expected behavior:
 Expected behavior:
 1. Platform detected: Local
 2. `gmtool` availability checked
-3. `gmtool version` read (3.12 or later), `gmtool --format json doctor` exits 0
+3. `gmtool version` read (3.12 or later), `gmtool --format json doctor --auth --hypervisor --adb` exits 0 (no `license` check: starting a device needs no licence)
 4. `gmtool --format json admin list` executed — user asked to pick a device
 5. `gmtool --format json admin start <device>` executed — exit 0 once booted
 6. `gmtool --format json admin list --running` verified — device listed as `on`

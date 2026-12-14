@@ -7,9 +7,9 @@ Every release of the Genymotion skill. The version follows [Semantic Versioning]
 | Skill | Genymotion Desktop | gmsaas |
 |-------|--------------------|--------|
 | 2.0.0 | 3.12 or later | 1.16.1 or later |
-| 1.0.0 | before 3.12 | before 1.16.0 |
+| 1.0.0 | before 3.12 | before 1.16.1 |
 
-With Genymotion Desktop 3.11 or earlier, install the skill from the `1.0.0` tag.
+With Genymotion Desktop 3.11 or earlier, install the skill from the `1.0.0` tag. The skill needs gmsaas 1.16.1 rather than 1.16.0 for its fixes: the ADB Tunnel daemon no longer leaks memory with each ADB Tunnel command nor retries with invalid credentials, and the macOS wheel declares macOS 12 as its minimum.
 
 ## 2.0.0
 
@@ -40,7 +40,8 @@ With Genymotion Desktop 3.11 or earlier, install the skill from the `1.0.0` tag.
 
 - `references/genyshell-reference.md`: simulate battery, GPS, network, calls, SMS, rotation, sensors, disk I/O and IDs with `genyshell`, in JSON, with its exit codes, on a Desktop device or on a SaaS instance through an ADB port forward.
 - The skill triggers on genyshell and on device simulation requests.
-- Desktop prerequisites: `gmtool doctor` before the first command, sign-in with `gmtool auth login` without the password on the command line.
+- Desktop prerequisites: `gmtool doctor --auth --hypervisor --adb` before the first command, the licence check only for the commands that need a licence, sign-in with `gmtool auth login` without the password on the command line.
+- The destructive `gmtool` commands (`admin delete`, `factoryreset`, `stopall`, `storage clear`, `config reset`, `auth logout`) run only on an explicit request of the user, never in non-interactive mode, except to delete a device the agent created in the same task.
 - `gmtool` in JSON (`--format json`) for every command, its exit codes 0 to 20, and the rules for agents: name the device, retry only on network, timeout and download errors.
 - `admin start --no-wait` and `admin wait` to start several Desktop devices at once.
 - `gmtool storage` to free disk space.

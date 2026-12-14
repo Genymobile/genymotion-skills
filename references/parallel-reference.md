@@ -273,11 +273,16 @@ gmsaas --format compactjson instances list
 
 Desktop devices run on the local machine, so parallelism is limited by the host's RAM and CPU. Two or three devices is a reasonable ceiling on a developer laptop. For more, use Genymotion SaaS.
 
-Genymotion Desktop sets no limit of its own on the number of running devices: the licence has no such limit, and the `gmtool` tests of Genymotion Desktop run several devices at once. Each device must have its own name, and every `device` command must name its device (see below).
+Genymotion Desktop sets no limit of its own on the number of running devices: the licence has no such limit. Each device must have its own name, and every `device` command must name its device (see below).
 
 ```bash
-# 1. Start each device without waiting for its boot (one device cannot run twice: clone it if you need a copy)
-gmtool --format json admin clone "Pixel 7 API 33" "Pixel 7 API 33 - 2"
+# 0. One device cannot run twice: clone it if you need a copy. Look at the list first:
+#    - the clone already exists (an earlier run): use it, a second clone fails with ALREADY_EXISTS (17)
+#    - the source must be "off": a clone of a running device fails with VM_NOT_STOPPED (12)
+gmtool --format json admin list
+gmtool --format json admin clone "Pixel 7 API 33" "Pixel 7 API 33 - 2"     # only if it is not in the list
+
+# 1. Start each device without waiting for its boot
 gmtool --format json admin start --no-wait "Pixel 7 API 33"
 gmtool --format json admin start --no-wait "Pixel 7 API 33 - 2"
 
@@ -295,6 +300,9 @@ gmtool --format json admin stop --no-wait "Pixel 7 API 33 - 2"
 gmtool --format json admin wait "Pixel 7 API 33" --for stopped
 gmtool --format json admin wait "Pixel 7 API 33 - 2" --for stopped
 gmtool --format json admin list --running     # neither device listed
+
+# 5. Delete the clone, only if this task created it in step 0: a clone that was already there is the user's
+gmtool --format json admin delete "Pixel 7 API 33 - 2"
 ```
 
-`gmtool admin stopall` stops every running Desktop device, including devices that are not part of the task. Prefer stopping by name.
+`gmtool admin stopall` stops every running Desktop device, including devices that are not part of the task: stop by name, and use `stopall` only when the user asks for it.

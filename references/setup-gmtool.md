@@ -48,10 +48,14 @@ $env:PATH += ";C:\Program Files\Genymobile\Genymotion"
 ## Verify installation
 
 ```bash
-gmtool version        # Version  : 3.12.0 or later: the skill does not support older versions
+gmtool version        # Version  : 3.12.0 or later (a "version" key if output-format is json): the skill does not support older versions
 ```
 
-`genyshell`, the Genymotion Shell, is installed in the same directory (macOS: `/Applications/Genymotion Shell.app/Contents/MacOS/genyshell`).
+`genyshell`, the Genymotion Shell, is installed in the same directory on Linux and Windows. On macOS it is in its own bundle, which the `PATH` line above does not cover:
+
+```bash
+export PATH="$PATH:/Applications/Genymotion Shell.app/Contents/MacOS"
+```
 
 ---
 
@@ -76,10 +80,6 @@ gmtool license register <your_licence_key>
 gmtool doctor         # account, licence, hypervisor, ADB, network; exit code 20 when a check fails
 ```
 
-Optional, for scripts and agents: make JSON the default output of `gmtool` and `genyshell`.
-
-```bash
-gmtool config set output-format json
-```
+Optional, and the user's own choice: `gmtool config set output-format json` makes JSON the default output of `gmtool` and `genyshell`. The key is persistent and user-wide, so it changes the output of every script of this user on the machine. The skill does not need it: an agent always passes `--format json` and never sets this key.
 
 > **Note**: `admin list`, `admin start`, `admin stop` and `admin wait` need no licence; creating devices and the `device` commands do. Exit code 14 (`LICENSE_REQUIRED`) or 9 (`NO_ACTIVATED_LICENSE`): run `gmtool doctor --auth --license` to see what is missing.

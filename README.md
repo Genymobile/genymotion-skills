@@ -21,7 +21,7 @@ CHANGELOG.md                                    ← Releases and the Genymotion 
 references/
 ├── gmsaas-reference.md                         ← Cloud/SaaS command reference
 ├── gmtool-reference.md                         ← Desktop command reference
-├── genyshell-reference.md                      ← Desktop device simulation (battery, GPS, network…)
+├── genyshell-reference.md                      ← Device simulation, Desktop or SaaS (battery, GPS, network…)
 ├── parallel-reference.md                       ← Several devices in parallel
 ├── configuration.md                            ← Settings for unattended use
 ├── device-web-player-reference.md              ← Web player SDK reference
@@ -95,7 +95,7 @@ git clone https://github.com/Genymobile/genymotion-skills .github/instructions/g
 ```markdown
 ## Genymotion
 
-When the user asks about Android virtual devices, Genymotion, gmsaas, or gmtool,
+When the user asks about Android virtual devices, Genymotion, gmsaas, gmtool, or genyshell,
 follow the instructions in `.github/instructions/genymotion/SKILL.md`.
 ```
 
@@ -167,12 +167,12 @@ git clone https://github.com/Genymobile/genymotion-skills .cursor/skills/genymot
 
 ```markdown
 ---
-description: Genymotion Android virtual device management (gmsaas + gmtool)
+description: Genymotion Android virtual device management (gmsaas + gmtool + genyshell)
 globs:
 alwaysApply: false
 ---
 
-When the user asks about Android virtual devices, Genymotion, gmsaas, or gmtool,
+When the user asks about Android virtual devices, Genymotion, gmsaas, gmtool, or genyshell,
 read and follow the instructions in `.cursor/skills/genymotion/SKILL.md`.
 ```
 
