@@ -38,6 +38,11 @@ readonly ADB_DEVICES_TIMEOUT=20 # seconds an "adb devices" check may take before
 # disconnect before its HTTP call; "instances adbconnect" has its own 60 s limit.
 readonly GMSAAS_CALL_LIMIT=60   # instances list|get|start, config get, adb start
 readonly GMSAAS_SLOW_CALL_LIMIT=90  # instances stop, instances adbconnect
+# Version of the skill, sent to gmsaas in GMSAAS_USER_AGENT_EXTRA_DATA. It is read
+# from "metadata.version" in SKILL.md, the one place that holds it.
+SKILL_VERSION="$(sed -n 's/^[[:space:]]*version:[[:space:]]*\([0-9][0-9A-Za-z.+-]*\)[[:space:]]*$/\1/p' \
+  "$(dirname "${BASH_SOURCE[0]}")/../SKILL.md" 2>/dev/null | head -n 1)" || SKILL_VERSION=""
+readonly SKILL_VERSION="${SKILL_VERSION:-unknown}"
 readonly RECORD_MAX_AGE_DAYS=30 # records of runs verified stopped are deleted after this
 readonly DEFAULT_DURATION=60    # minutes
 readonly DEFAULT_MAX_INSTANCES=5
@@ -639,7 +644,8 @@ gm() {
   esac
   [ -z "$GM_LIMIT_OVERRIDE" ] || limit="$GM_LIMIT_OVERRIDE"
   rm -f "$flag" "$out" "$errf"
-  gmsaas --format compactjson "$@" >"$out" 2>"$errf" </dev/null &
+  GMSAAS_USER_AGENT_EXTRA_DATA="genymotion/skills-$SKILL_VERSION" \
+    gmsaas --format compactjson "$@" >"$out" 2>"$errf" </dev/null &
   GM_PID=$!
   start_watchdog "$GM_PID" "$limit" "$flag"
   GM_WD="$WD_PID"

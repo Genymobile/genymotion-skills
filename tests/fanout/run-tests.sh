@@ -204,6 +204,8 @@ t_normal_start_of_three() {
     n="$(sed -n 's/.*--max-run-duration \([0-9]*\).*/\1/p' <<<"$line")"
     [ -n "$n" ] && [ "$n" -ge 1 ] && [ "$n" -le 28800 ] || fail "start call without a valid --max-run-duration: $line"
   done < <(grep ' instances start ' "$FAKE/calls.log")
+  grep -qvx 'genymotion/skills-[0-9][0-9A-Za-z.+-]*' "$FAKE/user-agent.log" &&
+    fail "a gmsaas call without GMSAAS_USER_AGENT_EXTRA_DATA=genymotion/skills-<version>"
   run="$(j .run_id)"
   [ -f "$(state_file "$run")" ] || fail "state file exists"
   grep -qx '\*' "$PROJ/.genymotion/runs/.gitignore" || fail "runs/.gitignore holds *"

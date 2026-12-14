@@ -8,6 +8,7 @@
 # State lives in "$FAKE_GMSAAS_DIR" (required):
 #   instances/<uuid>.json   one file per fake instance (keys starting with "_" are private)
 #   calls.log               argv of every invocation, one line each
+#   user-agent.log          GMSAAS_USER_AGENT_EXTRA_DATA of every invocation, one line each
 #   adb_started             created by "gmsaas adb start"
 #   probe.log               written by the FAKE_GMSAAS_STDERR_PROBE knob
 #
@@ -73,6 +74,7 @@ set -euo pipefail
 INST_DIR="$FAKE_GMSAAS_DIR/instances"
 mkdir -p "$INST_DIR"
 printf '%s\n' "$*" >>"$FAKE_GMSAAS_DIR/calls.log"
+printf '%s\n' "${GMSAAS_USER_AGENT_EXTRA_DATA:-}" >>"$FAKE_GMSAAS_DIR/user-agent.log"
 
 UUID_RE='^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
 
