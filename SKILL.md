@@ -103,6 +103,8 @@ Detect the OS first, then check if `gmsaas` is available in PATH:
     - Windows: `<venv_path>\Scripts\gmsaas`
   - If gmsaas is not installed, follow `references/setup-gmsaas.md`
 
+- **Before `gmsaas instances start` and `gmsaas instances stop`**, set `GMSAAS_USER_AGENT_EXTRA_DATA=genymotion/skills-<version>` in the environment of that command. `<version>` is `metadata.version` in the front matter of this file (for example `genymotion/skills-1.1.0`). On Linux / macOS, write it in front of the command: `GMSAAS_USER_AGENT_EXTRA_DATA=genymotion/skills-1.1.0 gmsaas instances start ...`. In PowerShell, set `$env:GMSAAS_USER_AGENT_EXTRA_DATA` first. Other `gmsaas` commands do not need it. `scripts/fanout.sh` sets it itself on every call.
+
 **Step 2b — Check authentication and the Android SDK path**
 
 Once `gmsaas` is located, run `gmsaas doctor`. **It must exit 0 before any `gmsaas instances start`.** `instances start` needs only the token, but `get`, `list`, `adbconnect` and `stop` also need the Android SDK path: without it you could start a billed instance that you cannot stop.
