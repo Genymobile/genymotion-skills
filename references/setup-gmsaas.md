@@ -1,5 +1,7 @@
 # gmsaas Installation & Setup
 
+The skill needs **gmsaas 1.16.1 or later**, which requires **Python 3.10 or later**, and **macOS 12 Monterey or later** on a Mac. Check an existing install with `gmsaas --version`; upgrade it with `pip install --upgrade gmsaas`.
+
 ## Install
 
 ### Linux / macOS
@@ -63,7 +65,7 @@ export GENYMOTION_API_TOKEN="your_token"
 # Windows (PowerShell) — environment variable (preferred):
 $env:GENYMOTION_API_TOKEN = "your_token"
 
-# CLI fallback (avoid — exposes token in shell history):
+# CLI fallback, for the user's own terminal only — never through a shell tool (exposes token in shell history):
 gmsaas auth token <your_token>
 ```
 
