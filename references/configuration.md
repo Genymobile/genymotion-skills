@@ -73,12 +73,15 @@ Then read `.genymotion.json` at the repository root, if it exists. `scripts/fano
 | — | `recipes` | Object that maps a name to a recipe UUID | `{}` |
 | `GENYMOTION_NONINTERACTIVE` | — | `1` forces non-interactive mode | not set |
 | `GENYMOTION_API_TOKEN` | never in the file | Genymotion SaaS API token, read by `gmsaas` itself | none |
+| `GENYMOTION_EMAIL` | never in the file | Email of the Genymotion Desktop account, for `gmtool auth login` in a script or CI job | none |
+| `GENYMOTION_PASSWORD` | never in the file | Password of that account, piped to `gmtool auth login` | none |
 
 Notes on the values:
 
 - **`GENYMOTION_MAX_RUN_DURATION` is in minutes.** It is passed unchanged to `gmsaas instances start --max-run-duration`, which counts in minutes. `60` is one hour. `0` means "no limit" for `gmsaas`, so the skill refuses it.
 - **Named recipes.** `recipes` lets a task ask for "a tablet" without a UUID. `GENYMOTION_SAAS_RECIPE`, `saasRecipe` and `fanout.sh --recipe` accept a UUID or one of these names. When a task names a device kind that is not in `recipes`, do not guess: ask in interactive mode, stop with the configuration message otherwise.
 - **The API token is a secret.** Never write it in `.genymotion.json`, never print it, never pass it on a command line. Never run `gmsaas auth token <token>` through a shell tool.
+- **The Desktop account is a secret too.** `GENYMOTION_EMAIL` and `GENYMOTION_PASSWORD` are set by a human, for the sign-in of `references/setup-gmtool.md`. Never write them in `.genymotion.json`, never print them, never pass the password on a command line. Test that the password is set without reading it: `[ -n "${GENYMOTION_PASSWORD:+x}" ]`.
 
 ---
 

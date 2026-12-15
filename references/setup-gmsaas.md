@@ -1,5 +1,7 @@
 # gmsaas Installation & Setup
 
+The skill needs **gmsaas 1.16.1 or later**, which requires **Python 3.10 or later**, and **macOS 12 Monterey or later** on a Mac. Check an existing install with `gmsaas --version`; upgrade it with `pip install --upgrade gmsaas`.
+
 ## Install
 
 ### Linux / macOS
